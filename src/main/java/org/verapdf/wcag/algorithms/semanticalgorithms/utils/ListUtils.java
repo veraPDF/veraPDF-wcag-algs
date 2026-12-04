@@ -29,11 +29,13 @@ import org.verapdf.wcag.algorithms.entities.geometry.BoundingBox;
 import org.verapdf.wcag.algorithms.entities.lists.ListInterval;
 import org.verapdf.wcag.algorithms.entities.lists.ListIntervalsCollection;
 import org.verapdf.wcag.algorithms.entities.lists.info.ListItemInfo;
+import org.verapdf.wcag.algorithms.entities.maps.AccumulatedNodeMapper;
 import org.verapdf.wcag.algorithms.entities.tables.Table;
 import org.verapdf.wcag.algorithms.entities.tables.TableCell;
 import org.verapdf.wcag.algorithms.entities.tables.TableRow;
 import org.verapdf.wcag.algorithms.entities.tables.TableToken;
 import org.verapdf.wcag.algorithms.semanticalgorithms.containers.StaticContainers;
+import org.verapdf.wcag.algorithms.semanticalgorithms.utils.listLabelsDetection.NumberingStyleNames;
 
 import java.util.*;
 
@@ -47,6 +49,17 @@ public class ListUtils {
 	private static final Set<SemanticType> listSemanticTypes = new HashSet<>(Arrays.asList(
 			SemanticType.LIST, SemanticType.LIST_ITEM,
 			SemanticType.LIST_LABEL, SemanticType.LIST_BODY));
+	private static final Set<String> orderedListNumberingStyles = new HashSet<>(Arrays.asList(
+			NumberingStyleNames.ORDERED,
+			NumberingStyleNames.ENGLISH_LETTERS,
+			NumberingStyleNames.ENGLISH_LETTERS_UPPER_CASE,
+			NumberingStyleNames.ENGLISH_LETTERS_LOWER_CASE,
+			NumberingStyleNames.ROMAN_NUMBERS,
+			NumberingStyleNames.ROMAN_NUMBERS_UPPER_CASE,
+			NumberingStyleNames.ROMAN_NUMBERS_LOWER_CASE,
+			NumberingStyleNames.KOREAN_LETTERS,
+			NumberingStyleNames.ARABIC_NUMBERS,
+			NumberingStyleNames.CIRCLED_ARABIC_NUMBERS));
 
 	public static boolean isDetectedListNode(INode node) {
 		return listSemanticTypes.contains(node.getSemanticType());
@@ -54,6 +67,25 @@ public class ListUtils {
 
 	public static boolean isInitialListNode(INode node) {
 		return listSemanticTypes.contains(node.getInitialSemanticType());
+	}
+
+	public static boolean isOrderedList(INode node) {
+		if (node == null) {
+			return false;
+		}
+		INode listNode = node;
+		if (!(listNode instanceof SemanticList)) {
+			AccumulatedNodeMapper mapper = StaticContainers.getAccumulatedNodeMapper();
+			if (mapper == null) {
+				return false;
+			}
+			listNode = mapper.get(node);
+		}
+		if (!(listNode instanceof SemanticList)) {
+			return false;
+		}
+		ListInterval listInterval = ((SemanticList) listNode).getListInterval();
+		return listInterval != null && orderedListNumberingStyles.contains(listInterval.getNumberingStyle());
 	}
 
 	public static boolean isList(Table table) {
