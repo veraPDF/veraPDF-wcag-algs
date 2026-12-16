@@ -20,6 +20,7 @@
  */
 package org.verapdf.wcag.algorithms.semanticalgorithms.utils.listLabelsDetection;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public class RomanNumbersListLabelsDetectionAlgorithm extends LettersListLabelsDetectionAlgorithm {
@@ -66,7 +67,7 @@ public class RomanNumbersListLabelsDetectionAlgorithm extends LettersListLabelsD
     @Override
     protected Integer getNumberFromString(String string) {
         try {
-            return new RomanNumber(string.toUpperCase()).getArabicNumber();
+            return new RomanNumber(string.toUpperCase(Locale.ROOT)).getArabicNumber();
         } catch (NumberFormatException ignored) {
         }
         return null;
