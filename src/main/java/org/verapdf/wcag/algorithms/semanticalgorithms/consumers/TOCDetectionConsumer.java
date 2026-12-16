@@ -471,7 +471,7 @@ public class TOCDetectionConsumer extends WCAGConsumer implements Consumer<INode
             if (info.getDestinationPageNumber() != null && info.getDestinationPageNumber() <
                     StaticContainers.getDocument().getNumberOfPages()) {
                 String pageLabel = StaticContainers.getDocument().getPage(info.getDestinationPageNumber()).getPageLabel();
-                if (pageLabel != null && textValue.toUpperCase().endsWith(pageLabel.toUpperCase())) {
+                if (pageLabel != null && textValue.toUpperCase(Locale.ROOT).endsWith(pageLabel.toUpperCase(Locale.ROOT))) {
                     info.setPageNumberLabel(info.getDestinationPageNumber());
                     pageLabelLength = pageLabel.length();
                 }
@@ -601,7 +601,7 @@ public class TOCDetectionConsumer extends WCAGConsumer implements Consumer<INode
     private boolean findText(String text, INode node, int pageNumber) {
         String textValue = getTextChunks(node, pageNumber).stream()
                 .map(TextChunk::getValue)
-                .collect(Collectors.joining("")).replaceAll(NON_CONTENT_REGEX, "").toUpperCase();
+                .collect(Collectors.joining("")).replaceAll(NON_CONTENT_REGEX, "").toUpperCase(Locale.ROOT);
         return textValue.contains(text);
     }
 
@@ -670,7 +670,7 @@ public class TOCDetectionConsumer extends WCAGConsumer implements Consumer<INode
         if (HeadingUtils.isInitialHeadingNode(node)) {
             textValue = getTextChunks(node, pageNumber).stream()
                     .map(TextChunk::getValue).collect(Collectors.joining(""))
-                    .replaceAll(NON_CONTENT_REGEX, "").toUpperCase();
+                    .replaceAll(NON_CONTENT_REGEX, "").toUpperCase(Locale.ROOT);
             if (!textValue.contains(text)) {
                 return false;
             }

@@ -24,6 +24,8 @@ import org.verapdf.wcag.algorithms.entities.INode;
 import org.verapdf.wcag.algorithms.entities.content.TextLine;
 import org.verapdf.wcag.algorithms.semanticalgorithms.consumers.TOCDetectionConsumer;
 
+import java.util.Locale;
+
 public class TOCIInfo {
 
     private String text;
@@ -44,7 +46,7 @@ public class TOCIInfo {
     }
 
     public String getTextForSearching() {
-        return text.replaceAll(TOCDetectionConsumer.NON_CONTENT_REGEX,"").toUpperCase();
+        return text.replaceAll(TOCDetectionConsumer.NON_CONTENT_REGEX,"").toUpperCase(Locale.ROOT);
     }
 
     public void setDestinationPageNumber(Integer destinationPageNumber) {

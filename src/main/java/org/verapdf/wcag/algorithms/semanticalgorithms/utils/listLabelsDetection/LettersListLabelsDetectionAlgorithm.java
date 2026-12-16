@@ -91,7 +91,7 @@ public abstract class LettersListLabelsDetectionAlgorithm extends ListLabelsDete
             if (number != null) {
                 number += getIncrement();
                 String s = getStringFromNumber(number);
-                if (s == null || !item.toUpperCase().startsWith(s, start) || !item.startsWith(prefix) ||
+                if (s == null || !item.toUpperCase(Locale.ROOT).startsWith(s, start) || !item.startsWith(prefix) ||
                     isCharMatchRegex(item, start + s.length()) || isBadItem(itemInfo, item, s, start) ||
                     ((!getLowerCaseRegexPattern().matcher(item.substring(start, start + s.length())).matches() || isUpperCase) &&
                      (!getUpperCaseRegexPattern().matcher(item.substring(start, start + s.length())).matches() || !isUpperCase))) {
@@ -138,7 +138,7 @@ public abstract class LettersListLabelsDetectionAlgorithm extends ListLabelsDete
                     continue;
                 }
                 //only Roman???
-                if (getStringFromNumber(number) == null || !substring.toUpperCase().startsWith(getStringFromNumber(number))) {
+                if (getStringFromNumber(number) == null || !substring.toUpperCase(Locale.ROOT).startsWith(getStringFromNumber(number))) {
                     number = null;
                     continue;
                 }
