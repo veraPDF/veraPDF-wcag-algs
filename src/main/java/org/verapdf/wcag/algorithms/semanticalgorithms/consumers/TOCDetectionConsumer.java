@@ -49,7 +49,9 @@ public class TOCDetectionConsumer extends WCAGConsumer implements Consumer<INode
     private static final Pattern SPACES_END_REGEX_PATTERN = Pattern.compile(SPACES_REGEX + "$");
     private static final String SPACES_DOTS_SPACES_REGEX = "[" + SPACES + "]*\\.*[" + SPACES + "]*";
     private static final Pattern SPACES_DOTS_SPACES_END_REGEX_PATTERN = Pattern.compile(SPACES_DOTS_SPACES_REGEX + "$");
-    public static final String NON_CONTENT_REGEX = "[" + SPACES + "\u2011\u2010:\\-]";
+    // Treat long dashes as title separators only when surrounded by whitespace.
+    public static final String NON_CONTENT_REGEX = "[" + SPACES + "\u2011\u2010:\\-]"
+            + "|(?<=[" + SPACES + "])[\u2013\u2014](?=[" + SPACES + "])";
     private static final double MAX_RIGHT_ALIGNMENT_GAP = 0.1;
 //    private static final double MAX_LEFT_ALIGNMENT_GAP = 0.1;
     private static final double LENGTH_HEADING_DIFFERENCE = 1.5;

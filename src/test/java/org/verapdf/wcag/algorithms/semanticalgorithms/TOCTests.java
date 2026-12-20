@@ -21,6 +21,7 @@
 package org.verapdf.wcag.algorithms.semanticalgorithms;
 
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -107,6 +108,18 @@ public class TOCTests {
             Assertions.assertEquals(errorCodes.length, index,
                     getErrorMessage(null, index < errorCodes.length ? errorCodes[index] : null));
         }
+    }
+
+    @Test
+    void testSpacedDashTitleSeparators() {
+        String regex = TOCDetectionConsumer.NON_CONTENT_REGEX;
+        String title = "TC-40 - Filing instructions".replaceAll(regex, "");
+        Assertions.assertEquals(title, "TC-40 \u2013 Filing instructions".replaceAll(regex, ""));
+        Assertions.assertEquals(title, "TC-40\u00A0\u2014\u202FFiling instructions".replaceAll(regex, ""));
+        Assertions.assertNotEquals(title, "TC-40 \u2013 Filing instruction".replaceAll(regex, ""));
+        Assertions.assertNotEquals(title, "TC-40 \u2212 Filing instructions".replaceAll(regex, ""));
+        Assertions.assertNotEquals(title, "TC\u201340 \u2013 Filing instructions".replaceAll(regex, ""));
+        Assertions.assertNotEquals("20252026", "2025\u20132026".replaceAll(regex, ""));
     }
 
     private void testTOCInitialTreeStructure(ITree tree) {
