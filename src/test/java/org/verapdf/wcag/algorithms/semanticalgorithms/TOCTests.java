@@ -122,6 +122,28 @@ public class TOCTests {
         Assertions.assertNotEquals("20252026", "2025\u20132026".replaceAll(regex, ""));
     }
 
+    @Test
+    void testSplitDashOnEitherSideOfTheTOCMatch() throws IOException {
+        IDocument document = JsonToPdfTree.getDocument("/files/TOC/split-dash-titles.json");
+        ITree tree = document.getTree();
+        StaticContainers.updateContainers(document);
+        tree.forEach(new SemanticDocumentPreprocessingConsumer());
+        tree.forEach(new AccumulatedNodeConsumer());
+        tree.forEach(new HeadingCaptionConsumer());
+        tree.forEach(new TOCDetectionConsumer());
+
+        int checked = 0;
+        for (INode node : tree) {
+            if (node.getInitialSemanticType() == SemanticType.TABLE_OF_CONTENT_ITEM) {
+                Set<Integer> errors = getFoundErrorCodes(node);
+                Assertions.assertFalse(errors.contains(ErrorCodes.ERROR_CODE_1007), "TOC title was not found");
+                Assertions.assertFalse(errors.contains(ErrorCodes.ERROR_CODE_1008), "TOC destination changed");
+                checked++;
+            }
+        }
+        Assertions.assertEquals(5, checked);
+    }
+
     private void testTOCInitialTreeStructure(ITree tree) {
         for (INode node : tree) {
             if (node.getInitialSemanticType() == SemanticType.TABLE_OF_CONTENT_ITEM) {

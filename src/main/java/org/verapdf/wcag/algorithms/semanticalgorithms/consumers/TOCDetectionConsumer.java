@@ -49,9 +49,10 @@ public class TOCDetectionConsumer extends WCAGConsumer implements Consumer<INode
     private static final Pattern SPACES_END_REGEX_PATTERN = Pattern.compile(SPACES_REGEX + "$");
     private static final String SPACES_DOTS_SPACES_REGEX = "[" + SPACES + "]*\\.*[" + SPACES + "]*";
     private static final Pattern SPACES_DOTS_SPACES_END_REGEX_PATTERN = Pattern.compile(SPACES_DOTS_SPACES_REGEX + "$");
-    // Treat long dashes as title separators only when surrounded by whitespace.
-    public static final String NON_CONTENT_REGEX = "[" + SPACES + "\u2011\u2010:\\-]"
-            + "|(?<=[" + SPACES + "])[\u2013\u2014](?=[" + SPACES + "])";
+    // Title matching uses the same whitespace as TextChunkUtils, without widening geometry rules.
+    private static final String TITLE_SPACES = SPACES + "\\p{javaWhitespace}";
+    public static final String NON_CONTENT_REGEX = "[" + TITLE_SPACES + "\u2011\u2010:\\-]"
+            + "|(?<=[" + TITLE_SPACES + "])[\u2013\u2014](?=[" + TITLE_SPACES + "])";
     private static final double MAX_RIGHT_ALIGNMENT_GAP = 0.1;
 //    private static final double MAX_LEFT_ALIGNMENT_GAP = 0.1;
     private static final double LENGTH_HEADING_DIFFERENCE = 1.5;
@@ -461,7 +462,9 @@ public class TOCDetectionConsumer extends WCAGConsumer implements Consumer<INode
         info.setDestinationPageNumber(getDestinationNumber(node, true));
         info.setDestinationStructElem(StaticContainers.getObjectKeyMapper().get(getDestinationNumber(node, false)));
         info.setRight(node.getRightX());
-        List<TextChunk> textChunks = getTextChunks(node);
+        List<TextChunk> titleChunks = getTextChunks(node, null);
+        List<TextChunk> textChunks = titleChunks.stream()
+                .filter(chunk -> !TextChunkUtils.isWhiteSpaceChunk(chunk)).collect(Collectors.toList());
         info.setMaxTextSize(textChunks.stream().map(TextInfoChunk::getFontSize).max(Double::compare).orElse(0.0));
         if (!textChunks.isEmpty()) {
             TextChunk lastChunk = textChunks.get(textChunks.size() - 1);
@@ -482,10 +485,17 @@ public class TOCDetectionConsumer extends WCAGConsumer implements Consumer<INode
                 pageLabelLength = getNumberOfEndDigits(textValue);
                 info.setPageNumberLabel(getPageNumberLabel(textValue, textValue.length() - pageLabelLength));
             }
-            textValue = textChunks.stream().map(TextChunk::getValue).collect(Collectors.joining(""));
-            if (ArabicNumbersListLabelsDetectionAlgorithm.DOUBLE_REGEX_PATTERN.matcher(textValue).matches()) {
+            String geometryText = textChunks.stream().map(TextChunk::getValue).collect(Collectors.joining(""));
+            if (ArabicNumbersListLabelsDetectionAlgorithm.DOUBLE_REGEX_PATTERN.matcher(geometryText).matches()) {
                 textValue = null;
             } else {
+                int lastTitleChunk = titleChunks.size() - 1;
+                // Ignore standalone trailing whitespace, but retain separator spaces inside the title.
+                while (TextChunkUtils.isWhiteSpaceChunk(titleChunks.get(lastTitleChunk))) {
+                    lastTitleChunk--;
+                }
+                textValue = titleChunks.subList(0, lastTitleChunk + 1).stream()
+                        .map(TextChunk::getValue).collect(Collectors.joining(""));
                 textValue = textValue.substring(0, textValue.length() - numberOfSpaces - pageLabelLength);
                 textValue = textValue.substring(0, getLastRegexIndex(textValue, SPACES_DOTS_SPACES_END_REGEX_PATTERN));
             }
@@ -513,10 +523,6 @@ public class TOCDetectionConsumer extends WCAGConsumer implements Consumer<INode
         return null;
     }
 
-    private List<TextChunk> getTextChunks(INode node) {
-        return getTextChunks(node, null);
-    }
-
     private List<TextChunk> getTextChunks(INode node, Integer pageNumber) {
         List<TextChunk> textChunks = new LinkedList<>();
         if (node == currentNode) {
@@ -534,7 +540,7 @@ public class TOCDetectionConsumer extends WCAGConsumer implements Consumer<INode
                 for (TextColumn column : ((SemanticSpan)child).getColumns()) {
                     for (TextLine line : column.getLines()) {
                         for (TextChunk chunk : line.getTextChunks()) {
-                            if (!chunk.isEmpty() && !TextChunkUtils.isWhiteSpaceChunk(chunk) &&
+                            if (!chunk.isEmpty() &&
                                     (pageNumber == null || pageNumber.equals(chunk.getPageNumber()))) {
                                 textChunks.add(chunk);
                             }
