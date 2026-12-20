@@ -21,6 +21,7 @@
 package org.verapdf.wcag.algorithms.semanticalgorithms;
 
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -107,6 +108,40 @@ public class TOCTests {
             Assertions.assertEquals(errorCodes.length, index,
                     getErrorMessage(null, index < errorCodes.length ? errorCodes[index] : null));
         }
+    }
+
+    @Test
+    void testSpacedDashTitleSeparators() {
+        String regex = TOCDetectionConsumer.NON_CONTENT_REGEX;
+        String title = "TC-40 - Filing instructions".replaceAll(regex, "");
+        Assertions.assertEquals(title, "TC-40 \u2013 Filing instructions".replaceAll(regex, ""));
+        Assertions.assertEquals(title, "TC-40\u00A0\u2014\u202FFiling instructions".replaceAll(regex, ""));
+        Assertions.assertNotEquals(title, "TC-40 \u2013 Filing instruction".replaceAll(regex, ""));
+        Assertions.assertNotEquals(title, "TC-40 \u2212 Filing instructions".replaceAll(regex, ""));
+        Assertions.assertNotEquals(title, "TC\u201340 \u2013 Filing instructions".replaceAll(regex, ""));
+        Assertions.assertNotEquals("20252026", "2025\u20132026".replaceAll(regex, ""));
+    }
+
+    @Test
+    void testSplitDashOnEitherSideOfTheTOCMatch() throws IOException {
+        IDocument document = JsonToPdfTree.getDocument("/files/TOC/split-dash-titles.json");
+        ITree tree = document.getTree();
+        StaticContainers.updateContainers(document);
+        tree.forEach(new SemanticDocumentPreprocessingConsumer());
+        tree.forEach(new AccumulatedNodeConsumer());
+        tree.forEach(new HeadingCaptionConsumer());
+        tree.forEach(new TOCDetectionConsumer());
+
+        int checked = 0;
+        for (INode node : tree) {
+            if (node.getInitialSemanticType() == SemanticType.TABLE_OF_CONTENT_ITEM) {
+                Set<Integer> errors = getFoundErrorCodes(node);
+                Assertions.assertFalse(errors.contains(ErrorCodes.ERROR_CODE_1007), "TOC title was not found");
+                Assertions.assertFalse(errors.contains(ErrorCodes.ERROR_CODE_1008), "TOC destination changed");
+                checked++;
+            }
+        }
+        Assertions.assertEquals(5, checked);
     }
 
     private void testTOCInitialTreeStructure(ITree tree) {
